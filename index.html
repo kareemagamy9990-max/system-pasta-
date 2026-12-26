@@ -577,14 +577,14 @@ const VIEW={
  audit:()=>{const a=S.audit.filter(x=>hit(x.byName,x.action,x.text));return page('سجل العمليات',card('آخر العمليات',`<div class="filt"><div class="q">${ic('search')}<input data-f="q" value="${esc(S.q)}" placeholder="بحث في السجل" aria-label="بحث"></div></div>`+paged(['الوقت','المستخدم','العملية','التفاصيل'],a.map(a=>`<tr><td class="n"><bdi>${day(new Date(a.at))} ${new Date(a.at).toTimeString().slice(0,5)}</bdi></td><td>${esc(a.byName)}</td><td><span class="tag ${a.action==='حذف'?'bad':a.action==='تعديل'?'warn':'ok'}">${esc(a.action)}</span></td><td>${esc(a.text)}</td></tr>`),'لا توجد عمليات مسجلة.')))}
 };
 /* ---------- الرسم والأحداث ---------- */
-let mode='login';
+let mode='login',ready=DEMO;
 const logo=`<img src="${LOGO}" alt="EgyGulf Foods">`;
 function loginView(){const body=DEMO?`<p class="mut" style="text-align:center">وضع تجربة: اختر الحساب للدخول</p>${S.users.filter(u=>u.active).map(u=>`<button class="u" data-a="demo" data-id="${u.id}">${ic(PICON[NAV[u.role][0]])}<div>${esc(ROLES[u.role])}${u.name!==ROLES[u.role]?`<span>${esc(u.name)}</span>`:''}</div></button>`).join('')}`:
  `<form id="lf" style="display:grid;gap:15px">${mode==='setup'?'<p class="mut">أول تشغيل: أنشئ حساب الأدمن.</p>'+fld('الاسم',inp('name')):''}${fld('اسم المستخدم',inp('username','','autocapitalize="off"'))}${fld('كلمة السر',inp('pw','','type="password"'))}<div class="err" role="alert"></div><button class="p">${mode==='setup'?'إنشاء الحساب':'تسجيل الدخول'}</button></form>`;
  return`<div id="login"><div class="box">${logo}<h1>نظام إدارة مصنع المكرونة</h1>${body}</div></div>`}
 const labels=r=>r.querySelectorAll('table.t').forEach(t=>{const h=[...t.querySelectorAll('th')].map(x=>x.textContent);t.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((d,i)=>d.dataset.l=h[i]||''))});
 function render(){const root=$('#root');
- if(!S.me){document.body.classList.remove('nav');if($('#lf')&&$('#lf').dataset.m===mode)return;root.innerHTML=loginView();const f=$('#lf');if(f){f.dataset.m=mode;f.onsubmit=async e=>{e.preventDefault();const b=$('button',f),er=$('.err',f);b.disabled=true;er.textContent='';
+ if(!S.me){if(!ready)return;document.body.classList.remove('nav');if($('#lf')&&$('#lf').dataset.m===mode)return;root.innerHTML=loginView();const f=$('#lf');if(f){f.dataset.m=mode;f.onsubmit=async e=>{e.preventDefault();const b=$('button',f),er=$('.err',f);b.disabled=true;er.textContent='';
    try{const u=rtext(f,'username','اسم المستخدم'),p=f.elements.pw.value;if(mode==='setup'){if(!/^[\p{L}\p{N}_-]{2,30}$/u.test(u))throw Error('اسم المستخدم حروف وأرقام فقط، بدون مسافات.');await store.setup(u,rtext(f,'name','الاسم'),p);mode='login'}else await store.login(u,p)}catch(x){er.textContent=errText(x)}finally{b.disabled=false}}}return}
  const nav=NAV[S.me.role];if(!nav.includes(S.page))S.page=nav[0];
  const st=$('#nav')?.scrollTop||0,ae=document.activeElement,fk=root.contains(ae)?ae.dataset?.f:null,cp=fk==='q'?ae.selectionStart:null,v=VIEW[S.page]();
@@ -617,7 +617,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  }}catch(x){toast(errText(x))}});
 if(DEMO){store=demoStore();render()}
 else{$('#root').innerHTML='<div id="login">جاري التحميل…</div>';
- fireStore().then(async s=>{store=s;if(await s.isNew())mode='setup';render()}).catch(e=>{$('#root').innerHTML=`<div id="login"><div class="box">${logo}<h1>تعذر الاتصال بقاعدة البيانات</h1><p>${esc(errText(e))}</p><p class="mut">راجع بيانات Firebase والإنترنت، ثم حدّث الصفحة.</p></div></div>`})}
+ fireStore().then(async s=>{store=s;if(await s.isNew())mode='setup';ready=true;render()}).catch(e=>{$('#root').innerHTML=`<div id="login"><div class="box">${logo}<h1>تعذر الاتصال بقاعدة البيانات</h1><p>${esc(errText(e))}</p><p class="mut">راجع بيانات Firebase والإنترنت، ثم حدّث الصفحة.</p></div></div>`})}
 </script>
 </body>
 </html>
